@@ -1,0 +1,14 @@
+{
+  "name": "fizz-rush",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fizz Rush: an original 3D street runner for Android",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "three": "0.187.0"
+  }
+}

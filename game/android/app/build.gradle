@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.fizzrush.game'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'com.fizzrush.game'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // A fixed signing key, so each new APK installs over the last one.
+    // It is the standard public Android debug key: fine for side-loading,
+    // not for Play Store releases.
+    signingConfigs {
+        shared {
+            storeFile file('fizzrush-debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        debug { signingConfig signingConfigs.shared }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.shared
+        }
+    }
+
+    // The game is built by `npm run build` in game/ into game/www.
+    sourceSets {
+        main.assets.srcDirs = ['../../www']
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}

@@ -1,0 +1,64 @@
+name: game
+
+on:
+  push:
+    paths: ["game/**", ".github/workflows/game.yml"]
+  pull_request:
+    paths: ["game/**", ".github/workflows/game.yml"]
+  workflow_dispatch:
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to update the "game-latest" pre-release
+    defaults:
+      run:
+        working-directory: game
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Build the game page
+        run: |
+          npm ci
+          npm run build
+
+      - name: Build the APK
+        working-directory: game/android
+        run: ./gradlew --no-daemon assembleRelease
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fizz-rush-apk
+          path: game/android/app/build/outputs/apk/release/app-release.apk
+
+      # One stable link to tap on a phone: the newest APK from a push.
+      - name: Publish the "game-latest" pre-release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/fizz-rush.apk"
+          git tag -f game-latest "$GITHUB_SHA"
+          git push -f origin refs/tags/game-latest
+          notes="Latest Fizz Rush build from \`$GITHUB_REF_NAME\` ($GITHUB_SHA). Download fizz-rush.apk on your Android phone and open it to install."
+          if gh release view game-latest > /dev/null 2>&1; then
+            gh release edit game-latest --prerelease --notes "$notes"
+          else
+            gh release create game-latest --prerelease --title "Fizz Rush game (latest build)" --notes "$notes"
+          fi
+          gh release upload game-latest "$RUNNER_TEMP/fizz-rush.apk" --clobber

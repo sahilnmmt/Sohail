@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1b1f2e">
+<title>Fizz Rush</title>
+<style>
+  :root { --safe-top: env(safe-area-inset-top, 0px); --orange: #ff7a1a; --lime: #a6ff3d; --ink: #1b1f2e; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); touch-action: none;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  .hud { position: fixed; inset: 0; pointer-events: none; padding: calc(var(--safe-top) + 12px) 14px 14px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .pill { background: rgba(20, 24, 38, .55); border-radius: 999px; padding: 6px 14px; font-weight: 800;
+    font-size: 22px; display: flex; align-items: center; gap: 8px; text-shadow: 0 2px 0 rgba(0,0,0,.35);
+    font-variant-numeric: tabular-nums; }
+  .can-icon { width: 14px; height: 24px; border-radius: 4px;
+    background: linear-gradient(var(--orange) 0 38%, var(--lime) 38% 62%, var(--orange) 62%); box-shadow: inset -3px 0 0 rgba(0,0,0,.2); }
+  .bump { animation: bump .18s ease-out; }
+  @keyframes bump { 50% { transform: scale(1.18); } }
+  .progress { flex: 1; height: 10px; border-radius: 99px; background: rgba(20,24,38,.55); overflow: hidden; margin: 0 6px; }
+  .progress > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--lime), var(--orange)); }
+  .sub { margin-top: 10px; }
+  .hearts { font-size: 22px; letter-spacing: 2px; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+  .stage { font-size: 15px; font-weight: 700; opacity: .9; }
+  button { pointer-events: auto; font: inherit; border: 0; cursor: pointer; }
+  .icon-btn { width: 44px; height: 44px; border-radius: 50%; background: rgba(20,24,38,.55); color: #fff; font-size: 20px; font-weight: 900; }
+  .screen { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 24px; background: radial-gradient(ellipse at center, rgba(27,31,46,.55), rgba(27,31,46,.85)); }
+  .screen.on { display: flex; }
+  .logo { font-size: 64px; font-weight: 1000; line-height: .9; letter-spacing: -1px; font-style: italic;
+    color: var(--lime); text-shadow: 4px 4px 0 var(--orange), 8px 8px 0 rgba(0,0,0,.35); margin-bottom: 8px; }
+  .logo span { color: var(--orange); text-shadow: 4px 4px 0 var(--lime), 8px 8px 0 rgba(0,0,0,.35); }
+  h2 { font-size: 40px; margin: 0 0 10px; font-style: italic; color: var(--lime); text-shadow: 3px 3px 0 var(--orange); }
+  p { margin: 6px 0; font-size: 17px; opacity: .92; }
+  .big { pointer-events: auto; margin-top: 22px; padding: 16px 46px; border-radius: 999px; font-size: 24px; font-weight: 900;
+    color: var(--ink); background: linear-gradient(var(--lime), #7fd61c); box-shadow: 0 6px 0 #4f8f0c; }
+  .big:active { transform: translateY(4px); box-shadow: 0 2px 0 #4f8f0c; }
+  .ghost { pointer-events: auto; margin-top: 14px; padding: 10px 26px; border-radius: 999px; font-size: 17px; font-weight: 700;
+    color: #fff; background: rgba(255,255,255,.14); }
+  .help { margin-top: 18px; display: grid; grid-template-columns: auto auto; gap: 6px 14px; text-align: left; font-size: 16px; opacity: .9; }
+  .help b { color: var(--lime); }
+  .stats { font-size: 20px; line-height: 1.6; margin: 6px 0; font-variant-numeric: tabular-nums; }
+  .stats b { color: var(--lime); }
+  .toast { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); font-size: 44px; font-weight: 1000; font-style: italic;
+    color: var(--lime); text-shadow: 3px 3px 0 var(--orange), 6px 6px 0 rgba(0,0,0,.4); opacity: 0; pointer-events: none; transition: opacity .25s; white-space: nowrap; }
+  .toast.on { opacity: 1; }
+  .flash { position: fixed; inset: 0; background: #ff3b30; opacity: 0; pointer-events: none; transition: opacity .3s; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="flash" id="flash"></div>
+
+<div class="hud" id="hud" style="display:none">
+  <div class="row">
+    <div class="pill" id="canPill"><div class="can-icon"></div><span id="cans">0</span></div>
+    <div class="progress"><div id="prog"></div></div>
+    <div class="pill" id="time">0:00.00</div>
+    <button class="icon-btn" id="pauseBtn" aria-label="Pause">II</button>
+  </div>
+  <div class="row sub">
+    <div class="hearts" id="hearts"></div>
+    <div class="stage pill" id="stageLbl">STAGE 1</div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<div class="screen on" id="title">
+  <div class="logo">FIZZ<br><span>RUSH</span></div>
+  <p>Bolt the courier robot has a street full of fizz to deliver.</p>
+  <div class="help">
+    <b>Swipe ← →</b><span>switch lanes</span>
+    <b>Swipe ↑</b><span>jump over barriers and cones</span>
+    <b>Swipe ↓</b><span>slide under bars</span>
+  </div>
+  <button class="big" id="playBtn">PLAY</button>
+  <button class="ghost" id="soundBtn">Sound: on</button>
+  <p id="best" style="margin-top:14px"></p>
+</div>
+
+<div class="screen" id="paused">
+  <h2>PAUSED</h2>
+  <button class="big" id="resumeBtn">RESUME</button>
+  <button class="ghost" id="quitBtn">Quit to title</button>
+</div>
+
+<div class="screen" id="clear">
+  <h2 id="clearTitle">STAGE CLEAR!</h2>
+  <div class="stats" id="clearStats"></div>
+  <button class="big" id="nextBtn">NEXT STAGE</button>
+</div>
+
+<div class="screen" id="over">
+  <h2>GAME OVER</h2>
+  <div class="stats" id="overStats"></div>
+  <button class="big" id="againBtn">PLAY AGAIN</button>
+  <button class="ghost" id="homeBtn">Title</button>
+</div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
